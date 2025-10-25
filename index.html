@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Quick Todos</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width:720px; margin:24px auto; }
+  input, button, textarea { font:inherit; }
+  ul { padding-left:1rem; }
+  li { cursor:pointer; user-select:none; padding:6px 0; }
+  li.done { text-decoration: line-through; color: #666; }
+  .controls { display:flex; gap:8px; margin-bottom:12px; }
+  .item-input { flex:1; padding:8px; }
+</style>
+</head>
+<body>
+<h2>Quick Todos</h2>
+<div class="controls">
+  <input id="item" class="item-input" placeholder="Enter new todo and press Enter">
+  <button id="add">Add</button>
+  <button id="clear">Clear All</button>
+</div>
+<ul id="list"></ul>
+<script>
+const input = document.getElementById('item');
+const list = document.getElementById('list');
+
+// Load saved todos from localStorage
+let todos = JSON.parse(localStorage.getItem('todos')) || [];
+todos.forEach(todo => createTodoElement(todo.text, todo.done));
+
+document.getElementById('add').addEventListener('click', add);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+document.getElementById('clear').addEventListener('click', () => {
+  list.innerHTML = '';
+  todos = [];
+  localStorage.removeItem('todos');
+});
+
+function add() {
+  const v = input.value.trim();
+  if (!v) return;
+  createTodoElement(v, false);
+  todos.push({ text: v, done: false });
+  saveTodos();
+  input.value = '';
+  input.focus();
+}
+
+// Create a new <li> element for the todo
+function createTodoElement(text, done) {
+  const li = document.createElement('li');
+  li.textContent = text;
+  if (done) li.classList.add('done');
+
+  // Toggle done state on click
+  li.addEventListener('click', () => {
+    li.classList.toggle('done');
+    updateTodoStatus(text, li.classList.contains('done'));
+  });
+
+  // Remove todo on right-click
+  li.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    li.remove();
+    removeTodo(text);
+  });
+
+  list.appendChild(li);
+}
+
+// Save todos array to localStorage
+function saveTodos() {
+  localStorage.setItem('todos', JSON.stringify(todos));
+}
+
+// Update done status of a todo
+function updateTodoStatus(text, done) {
+  const todo = todos.find(t => t.text === text);
+  if (todo) {
+    todo.done = done;
+    saveTodos();
+  }
+}
+
+// Remove a todo from array and save
+function removeTodo(text) {
+  todos = todos.filter(t => t.text !== text);
+  saveTodos();
+}
+</script>
+</body>
+</html>
